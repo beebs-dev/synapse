@@ -1,0 +1,9 @@
+*.generated.py
+secrets/
+generated/
+credentials.json
+fixtures/
+.DS_Store
+__pycache__
+target/
+.venv

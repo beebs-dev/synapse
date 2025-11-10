@@ -1,0 +1,45 @@
+[package]
+name = "synapse-fs"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "synapse-fs"
+path = "src/main.rs"
+
+[lib]
+name = "synapse_fs"
+path = "src/lib.rs"
+
+[dependencies]
+synapse-common = { path = "../common" }
+synapse-iam = { path = "../iam" }
+synapse-iam-client = { path = "../iam-client" }
+synapse-scribe = { path = "../scribe" }
+uuid = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+tokio-postgres = { workspace = true }
+postgres = { workspace = true }
+deadpool-postgres = { workspace = true }
+chrono = { workspace = true }
+owo-colors = { workspace = true }
+axum = { workspace = true }
+tokio = { workspace = true }
+humantime = { workspace = true }
+clap = { workspace = true }
+reqwest = { workspace = true }
+tokio-util = { workspace = true }
+axum-keycloak-auth = { workspace = true }
+tower = { workspace = true }
+ed25519-dalek = { workspace = true }
+base64 = { workspace = true }
+aws-config = { workspace = true }
+aws-sdk-s3 = { workspace = true }
+redis = { workspace = true }
+deadpool-redis = { workspace = true }
+sha2 = { workspace = true }
+hyper = { workspace = true }
+rslock = "0.7.3"
+rand.workspace = true

@@ -1,0 +1,114 @@
+imagePullSecrets: []
+
+audit:
+  private_key:
+    value: ""
+  public_key:
+    value: ""
+
+registry: "" # same as "docker.io/"
+
+prometheus:
+  enabled: true
+
+nats:
+  url: "nats://nats.nats.svc.cluster.local:4222"
+
+kafka:
+  bootstrap:
+    - my-cluster-kafka-bootstrap.kafka.svc.cluster.local:9092
+  brokers:
+    - my-cluster-kafka-brokers.kafka.svc.cluster.local:9092
+    
+audit:
+  private_key:
+    value: ""
+  public_key:
+    value: ""
+
+redis:
+  username:
+    value: ""
+  password:
+    value: ""
+  host:
+    value: ""
+  port:
+    value: ""
+  proto:
+    value: redis
+
+postgres:
+  host:
+    value: ""
+  port:
+    value: ""
+  database:
+    value: ""
+  username:
+    value: ""
+  password:
+    value: ""
+  sslmode:
+    value: ""
+  ca:
+    value: ""
+
+s3:
+  accessKeyId:
+    value: ""
+  secretAccessKey:
+    value: ""
+
+scribe:
+  image: thavlik/synapse-scribe:latest
+  imagePullPolicy: Always
+  replicas: 1
+  logLevel: debug
+  resources: {}
+
+fs:
+  image: thavlik/synapse-fs:latest
+  imagePullPolicy: Always
+  replicas: 1
+  logLevel: debug
+  resources: {}
+
+clibox:
+  image: thavlik/synapse-clibox:latest
+  imagePullPolicy: Always
+  replicas: 1
+  logLevel: debug
+  resources: {}
+
+vault:
+  image: thavlik/synapse-vault:latest
+  imagePullPolicy: Always
+  replicas: 1
+  logLevel: debug
+  persistentChunks:
+    enabled: false
+    endpoint:
+      value: ""
+    region:
+      value: ""
+    bucket:
+      value: ""
+    accessKeyId:
+      valueFrom:
+        secretKeyRef:
+          name: ""
+          key: ""
+    secretAccessKey:
+      valueFrom:
+        secretKeyRef:
+          name: ""
+          key: ""
+  resources: {}
+
+iam:
+  image: thavlik/synapse-iam:latest
+  imagePullPolicy: Always
+  replicas: 1
+  logLevel: debug
+  resources: {}

@@ -1,0 +1,59 @@
+{{- $image := printf "%s%s" .Values.registry .Values.clibox.image -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-clibox
+spec:
+  replicas: {{ .Values.clibox.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-clibox
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-clibox
+    spec:
+    {{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+{{ toYaml .Values.imagePullSecrets | indent 10 }}
+    {{- end }}
+      containers:
+      - name: clibox
+        imagePullPolicy: {{ .Values.clibox.imagePullPolicy }}
+        image: {{ $image }}
+    {{- if .Values.clibox.resources }}
+        resources:
+{{ toYaml .Values.clibox.resources | indent 10 }}
+    {{- end }}
+        command:
+          - bash
+          - -lc
+          - |
+            echo "Starting synapse clibox. Use kubectl to execute commands:
+              $ kubectl exec -it -n ${POD_NAMESPACE} ${POD_NAME} -- synapse <args here>
+            If you installed the kubectl extension, just use 'kubectl synapse' to access these commands. It will automatically use this clibox pod to run them."
+            exec sleep infinity
+        env:
+        - name: FS_ENDPOINT
+          value: "http://{{ .Release.Name }}-fs:80"
+        - name: IAM_ENDPOINT
+          value: "http://{{ .Release.Name }}-iam:80"
+        - name: SCRIBE_ENDPOINT
+          value: "http://{{ .Release.Name }}-scribe:80"
+        - name: VAULT_ENDPOINT
+          value: "http://{{ .Release.Name }}-vault:80"
+        - name: SEARCH_ENDPOINT
+          value: "http://{{ .Release.Name }}-search:80"
+        - name: RUST_LOG
+          value: info,aws_smithy_runtime=debug,aws_smithy_http_tower=debug,hyper=info
+        - name: LOG_LEVEL
+          value: {{ .Values.clibox.logLevel }}
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+{{ include "synapse.metrics-env" . | indent 8 }}

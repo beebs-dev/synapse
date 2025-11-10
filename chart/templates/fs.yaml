@@ -1,0 +1,99 @@
+{{- $image := printf "%s%s" .Values.registry .Values.fs.image -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-fs
+spec:
+  replicas: {{ .Values.fs.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-fs
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-fs
+    spec:
+    {{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+{{ toYaml .Values.imagePullSecrets | indent 10 }}
+    {{- end }}
+      containers:
+      - name: fs
+        imagePullPolicy: {{ .Values.fs.imagePullPolicy }}
+        image: {{ $image }}
+    {{- if .Values.fs.resources }}
+        resources:
+{{ toYaml .Values.fs.resources | indent 10 }}
+    {{- end }}
+        command:
+          - synapse-fs
+          - server
+          - --public-port
+          - "3000"
+          - --internal-port
+          - "80"
+        ports:
+        - containerPort: 2112
+          protocol: TCP
+          name: metrics
+        - containerPort: 3000
+          protocol: TCP
+          name: public
+        - containerPort: 80
+          protocol: TCP
+          name: internal
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 2112
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 2112
+        env:
+        - name: SERVICE_NAME
+          value: fs
+        - name: SCRIBE_ENDPOINT
+          value: "http://{{ .Release.Name }}-scribe:80"
+        - name: IAM_ENDPOINT
+          value: "http://{{ .Release.Name }}-iam:80"
+        - name: RUST_LOG
+          value: info,aws_smithy_runtime=debug,aws_smithy_http_tower=debug,hyper=info
+        - name: LOG_LEVEL
+          value: {{ .Values.fs.logLevel }}
+{{ include "synapse.audit-env" . | indent 8 }}
+{{ include "synapse.redis-env" . | indent 8 }}
+{{ include "synapse.metrics-env" . | indent 8 }}
+{{ include "synapse.keycloak-env" . | indent 8 }}
+{{ include "synapse.postgres-env" . | indent 8 }}
+---
+{{- if .Values.prometheus.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ .Release.Name }}-fs
+  labels:
+    chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-fs
+  podMetricsEndpoints:
+  - port: metrics
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-fs
+  labels:
+    app: {{ .Release.Name }}-fs
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .Release.Name }}-fs
+  ports:
+  - name: public
+    port: 3000
+  - name: internal
+    port: 80

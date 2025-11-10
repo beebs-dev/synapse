@@ -1,0 +1,2 @@
+SELECT 1 FROM threads
+WHERE id = $1;

@@ -1,0 +1,96 @@
+{{- $image := printf "%s%s" .Values.registry .Values.scribe.image -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-scribe
+spec:
+  replicas: {{ .Values.scribe.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-scribe
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-scribe
+    spec:
+    {{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+{{ toYaml .Values.imagePullSecrets | indent 10 }}
+    {{- end }}
+      containers:
+      - name: scribe
+        imagePullPolicy: {{ .Values.scribe.imagePullPolicy }}
+        image: {{ $image }}
+    {{- if .Values.scribe.resources }}
+        resources:
+{{ toYaml .Values.scribe.resources | indent 10 }}
+    {{- end }}
+        command:
+          - synapse-scribe
+          - server
+          - --internal-port
+          - "80"
+          - --public-port
+          - "3000"
+        ports:
+        - containerPort: 2112
+          protocol: TCP
+          name: metrics
+        - containerPort: 80
+          protocol: TCP
+          name: internal
+        - containerPort: 3000
+          protocol: TCP
+          name: public
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 2112
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 2112
+        env:
+        - name: SERVICE_NAME
+          value: scribe
+        - name: IAM_ENDPOINT
+          value: "http://{{ .Release.Name }}-iam:80"
+        - name: RUST_LOG
+          value: info,aws_smithy_runtime=debug,aws_smithy_http_tower=debug,hyper=info
+        - name: LOG_LEVEL
+          value: {{ .Values.scribe.logLevel }}
+{{ include "synapse.keycloak-env" . | indent 8 }}
+{{ include "synapse.metrics-env" . | indent 8 }}
+{{ include "synapse.nats-env" . | indent 8 }}
+{{ include "synapse.postgres-env" . | indent 8 }}
+---
+{{- if .Values.prometheus.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ .Release.Name }}-scribe
+  labels:
+    chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-scribe
+  podMetricsEndpoints:
+  - port: metrics
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-scribe
+  labels:
+    app: {{ .Release.Name }}-scribe
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .Release.Name }}-scribe
+  ports:
+  - name: internal
+    port: 80
+  - name: public
+    port: 3000

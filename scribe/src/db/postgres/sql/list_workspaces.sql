@@ -1,0 +1,5 @@
+SELECT *
+FROM workspaces
+WHERE deleted_at IS NULL
+ORDER BY name ASC
+OFFSET $1 LIMIT $2;

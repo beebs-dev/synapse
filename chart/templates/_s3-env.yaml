@@ -1,0 +1,9 @@
+{{/*
+S3 environment variables template
+*/}}
+{{- define "synapse.s3-env" -}}
+- name: S3_ACCESS_KEY_ID
+{{ tpl (toYaml .Values.s3.accessKeyId) . | indent 2 }}
+- name: S3_SECRET_ACCESS_KEY
+{{ tpl (toYaml .Values.s3.secretAccessKey) . | indent 2 }}
+{{- end -}}

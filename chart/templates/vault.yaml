@@ -1,0 +1,112 @@
+{{- $image := printf "%s%s" .Values.registry .Values.vault.image -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-vault
+spec:
+  replicas: {{ .Values.vault.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-vault
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-vault
+    spec:
+    {{- if .Values.imagePullSecrets }}
+      imagePullSecrets:
+{{ toYaml .Values.imagePullSecrets | indent 10 }}
+    {{- end }}
+      containers:
+      - name: vault
+        imagePullPolicy: {{ .Values.vault.imagePullPolicy }}
+        image: {{ $image }}
+    {{- if .Values.vault.resources }}
+        resources:
+{{ toYaml .Values.vault.resources | indent 10 }}
+    {{- end }}
+        command:
+          - synapse-vault
+          - server
+          - --internal-port
+          - "80"
+          - --public-port
+          - "3000"
+        ports:
+        - containerPort: 2112
+          protocol: TCP
+          name: metrics
+        - containerPort: 3000
+          protocol: TCP
+          name: public
+        - containerPort: 80
+          protocol: TCP
+          name: internal
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: 80
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 80
+        env:
+{{- if .Values.vault.persistentChunks.enabled }}
+        - name: PERSISTENCE_ENDPOINT
+{{ tpl (toYaml .Values.vault.persistentChunks.endpoint) . | indent 10 }}
+        - name: PERSISTENCE_REGION
+{{ tpl (toYaml .Values.vault.persistentChunks.region) . | indent 10 }}
+        - name: PERSISTENCE_BUCKET
+{{ tpl (toYaml .Values.vault.persistentChunks.bucket) . | indent 10 }}
+        - name: PERSISTENCE_ACCESS_KEY_ID
+{{ tpl (toYaml .Values.vault.persistentChunks.accessKeyId) . | indent 10 }}
+        - name: PERSISTENCE_SECRET_ACCESS_KEY
+{{ tpl (toYaml .Values.vault.persistentChunks.secretAccessKey) . | indent 10 }}
+{{- end }}
+        - name: SERVICE_NAME
+          value: vault
+        - name: FS_ENDPOINT
+          value: "http://{{ .Release.Name }}-fs:80"
+        - name: IAM_ENDPOINT
+          value: "http://{{ .Release.Name }}-iam:80"
+        - name: SCRIBE_ENDPOINT
+          value: "http://{{ .Release.Name }}-scribe:80"
+        - name: RUST_LOG
+          value: info,aws_smithy_runtime=debug,aws_smithy_http_tower=debug,aws_sdk_s3=trace,hyper=info
+        - name: LOG_LEVEL
+          value: {{ .Values.vault.logLevel }}
+{{ include "synapse.keycloak-env" . | indent 8 }}
+{{ include "synapse.metrics-env" . | indent 8 }}
+{{ include "synapse.s3-env" . | indent 8 }}
+{{ include "synapse.redis-env" . | indent 8 }}
+---
+{{- if .Values.prometheus.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ .Release.Name }}-vault
+  labels:
+    chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-vault
+  podMetricsEndpoints:
+  - port: metrics
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-vault
+  labels:
+    app: {{ .Release.Name }}-vault
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .Release.Name }}-vault
+  ports:
+  - name: internal
+    port: 80
+  - name: public
+    port: 3000

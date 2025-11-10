@@ -1,0 +1,19 @@
+{{/*
+Keycloak environment variables template
+*/}}
+{{- define "synapse.keycloak-env" -}}
+- name: KC_ENDPOINT
+  value: {{ tpl .Values.keycloak.endpoint . }}
+- name: KC_ADMIN_USERNAME
+{{ tpl (toYaml .Values.keycloak.admin.username) . | indent 2 }}
+- name: KC_ADMIN_PASSWORD
+{{ tpl (toYaml .Values.keycloak.admin.password) . | indent 2 }}
+- name: KC_ADMIN_REALM
+  value: {{ required "missing iam.keycloak.admin.realm" .Values.keycloak.admin.realm }}
+- name: KC_REALM
+  value: {{ required "missing iam.keycloak.realm" .Values.keycloak.realm }}
+- name: KC_CLIENT_ID
+{{ tpl (toYaml .Values.keycloak.clientId) . | indent 2 }}
+- name: KC_CLIENT_SECRET
+{{ tpl (toYaml .Values.keycloak.clientSecret) . | indent 2 }}
+{{- end -}}

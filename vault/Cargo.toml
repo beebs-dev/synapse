@@ -1,0 +1,55 @@
+[package]
+name = "synapse-vault"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "synapse-vault"
+path = "src/main.rs"
+
+[lib]
+name = "synapse_vault"
+path = "src/lib.rs"
+
+[dependencies]
+synapse-common = { path = "../common" }
+synapse-vault-client = { path = "../vault-client" }
+synapse-iam = { path = "../iam" }
+synapse-iam-client = { path = "../iam-client" }
+synapse-fs = { path = "../fs" }
+synapse-scribe = { path = "../scribe" }
+tokio-postgres = { workspace = true }
+postgres = { workspace = true }
+deadpool-postgres = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true }
+http-body-util = { workspace = true }
+bytes = { workspace = true }
+tokio-util = { workspace = true }
+percent-encoding = { workspace = true }
+futures-util = { workspace = true }
+hyper = { workspace = true }
+clap = { workspace = true }
+redis = { workspace = true }
+deadpool-redis = { workspace = true }
+aws-config = { workspace = true }
+aws-sdk-s3 = { workspace = true }
+aws-types = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio-stream = { workspace = true }
+aws-smithy-types = { workspace = true }
+aws-smithy-http = { workspace = true }
+aws-smithy-runtime-api = { workspace = true }
+sha2 = { workspace = true }
+anyhow = { workspace = true }
+axum = { workspace = true }
+uuid = { workspace = true }
+base64 = { workspace = true }
+owo-colors = { workspace = true }
+reqwest = { workspace = true }
+futures = { workspace = true }
+humantime = { workspace = true }
+keycloak = { workspace = true }
+axum-keycloak-auth = { workspace = true }
+mime_guess = "2.0.5"

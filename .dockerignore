@@ -1,0 +1,7 @@
+target/
+**/target/
+.git/
+Dockerfile
+**/Dockerfile
+**/build.sh
+.venv

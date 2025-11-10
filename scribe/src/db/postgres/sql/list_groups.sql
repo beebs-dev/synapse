@@ -1,0 +1,4 @@
+SELECT *
+FROM user_groups
+ORDER BY name ASC
+OFFSET $1 LIMIT $2;
